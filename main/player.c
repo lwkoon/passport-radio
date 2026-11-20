@@ -33,7 +33,7 @@
 
 static const char *TAG = "player";
 
-#define SB_SIZE          (24 * 1024)
+#define SB_SIZE          (20 * 1024)
 #define PREBUFFER_BYTES  (SB_SIZE / 2)
 #define NET_CHUNK        1460
 #define DEC_IN_CHUNK     1024

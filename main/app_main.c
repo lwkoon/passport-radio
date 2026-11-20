@@ -172,9 +172,10 @@ static void control_task(void *arg) {
 
         int64_t now = esp_timer_get_time();
         if (now - last_heap_log > 30000000) {
-            ESP_LOGI(TAG, "heap free %u, min %u, largest %u", (unsigned)esp_get_free_heap_size(),
+            ESP_LOGI(TAG, "heap free %u, min %u, largest %u, ctl stack left %u", (unsigned)esp_get_free_heap_size(),
                      (unsigned)esp_get_minimum_free_heap_size(),
-                     (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+                     (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT),
+                     (unsigned)uxTaskGetStackHighWaterMark(NULL));
             last_heap_log = now;
         }
     }
@@ -216,10 +217,10 @@ void app_main(void) {
     ESP_ERROR_CHECK(player_init());
     if (bsp_button_init(on_key, NULL) != ESP_OK) ESP_LOGE(TAG, "button init failed");
 
-    if (net_connect_saved() == ESP_ERR_NOT_FOUND) {
+    if (net_start_sta() == ESP_ERR_NOT_FOUND) {
         ESP_LOGI(TAG, "no Wi-Fi saved, starting setup portal");
         set_mode(MODE_SETUP);
         net_start_portal();
     }
-    xTaskCreate(control_task, "radio_ctl", 4096, NULL, 5, NULL);
+    xTaskCreate(control_task, "radio_ctl", 3072, NULL, 5, NULL);
 }

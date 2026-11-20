@@ -220,12 +220,11 @@ static void refresh(lv_timer_t *t) {
     localtime_r(&now, &tm);
     if (n.time_synced) lv_label_set_text_fmt(s_clock, "%02d:%02d", tm.tm_hour, tm.tm_min);
     else lv_label_set_text(s_clock, "--:--");
+    lv_label_set_text(s_net, LV_SYMBOL_WIFI);
     if (n.state == NET_CONNECTED) {
-        lv_label_set_text(s_net, LV_SYMBOL_WIFI);
         lv_obj_set_style_text_color(s_net, lv_color_hex(n.rssi > -67 ? C_OK : C_WARN), 0);
     } else {
-        lv_label_set_text(s_net, LV_SYMBOL_WIFI);
-        lv_obj_set_style_text_color(s_net, lv_color_hex(n.state == NET_FAILED ? 0xE04040 : C_DIM), 0);
+        lv_obj_set_style_text_color(s_net, lv_color_hex(n.state == NET_NO_NETWORK ? 0xE04040 : C_DIM), 0);
     }
     int64_t us = esp_timer_get_time();
     if (s_batt_pct == -2 || us - s_batt_t > 15000000) {
@@ -259,12 +258,15 @@ static void refresh(lv_timer_t *t) {
 
     char buf[64];
     const char *stxt;
-    if (n.state == NET_CONNECTING) stxt = "Joining Wi-Fi...";
-    else if (n.state == NET_FAILED) stxt = LV_SYMBOL_WARNING " Wi-Fi failed - hold OK for setup";
+    if (n.state == NET_SEARCHING || n.state == NET_OFF) stxt = "Searching Wi-Fi...";
+    else if (n.state == NET_CONNECTING) {
+        snprintf(buf, sizeof(buf), "Joining %s...", n.ssid);
+        stxt = buf;
+    } else if (n.state == NET_NO_NETWORK) stxt = LV_SYMBOL_WARNING " No saved Wi-Fi here - hold OK";
     else stxt = state_text(&p, v.want_play, buf, sizeof(buf));
     lv_label_set_text(s_status, stxt);
     lv_obj_set_style_text_color(s_status, lv_color_hex(p.state == PLAYER_PLAYING ? C_TEXT
-                                     : p.state == PLAYER_RETRYING || n.state == NET_FAILED ? C_WARN : C_DIM), 0);
+                                     : p.state == PLAYER_RETRYING || n.state == NET_NO_NETWORK ? C_WARN : C_DIM), 0);
 
     lv_bar_set_value(s_buf, p.buffer_pct, LV_ANIM_OFF);
     lv_obj_set_style_bg_color(s_buf, lv_color_hex(p.buffer_pct > 25 ? C_DIM : C_WARN), LV_PART_INDICATOR);

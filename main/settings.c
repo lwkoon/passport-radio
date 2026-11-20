@@ -5,6 +5,7 @@
 #include "esp_log.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+#include <stdio.h>
 #include <string.h>
 
 static const char *TAG = "settings";
@@ -58,16 +59,83 @@ static void set_i32(const char *key, int32_t v) {
     nvs_close(h);
 }
 
-bool settings_get_wifi(char ssid[SETTINGS_SSID_MAX + 1], char pass[SETTINGS_PASS_MAX + 1]) {
-    if (!get_str("ssid", ssid, SETTINGS_SSID_MAX + 1) || ssid[0] == '\0') return false;
-    get_str("pass", pass, SETTINGS_PASS_MAX + 1);
-    return true;
+// Networks are stored as one blob "nets" (saved_net_t[SETTINGS_NET_MAX], unused = empty ssid).
+// v0.1.0 stored a single network under "ssid"/"pass"; it is migrated on first read.
+static esp_err_t store_nets(const saved_net_t nets[SETTINGS_NET_MAX]);
+
+static int load_nets(saved_net_t nets[SETTINGS_NET_MAX]) {
+    memset(nets, 0, sizeof(saved_net_t) * SETTINGS_NET_MAX);
+    nvs_handle_t h;
+    if (nvs_open(NS, NVS_READONLY, &h) == ESP_OK) {
+        size_t len = sizeof(saved_net_t) * SETTINGS_NET_MAX;
+        esp_err_t err = nvs_get_blob(h, "nets", nets, &len);
+        nvs_close(h);
+        if (err == ESP_OK && len == sizeof(saved_net_t) * SETTINGS_NET_MAX) {
+            int n = 0;
+            for (int i = 0; i < SETTINGS_NET_MAX; i++) {
+                nets[i].ssid[SETTINGS_SSID_MAX] = nets[i].pass[SETTINGS_PASS_MAX] = '\0';
+                if (nets[i].ssid[0]) nets[n++] = nets[i];
+            }
+            for (int i = n; i < SETTINGS_NET_MAX; i++) memset(&nets[i], 0, sizeof(nets[i]));
+            return n;
+        }
+        memset(nets, 0, sizeof(saved_net_t) * SETTINGS_NET_MAX);
+    }
+    if (get_str("ssid", nets[0].ssid, sizeof(nets[0].ssid)) && nets[0].ssid[0]) {
+        get_str("pass", nets[0].pass, sizeof(nets[0].pass));
+        ESP_LOGI(TAG, "migrating single network \"%s\"", nets[0].ssid);
+        store_nets(nets);
+        return 1;
+    }
+    nets[0].ssid[0] = '\0';
+    return 0;
 }
 
-esp_err_t settings_set_wifi(const char *ssid, const char *pass) {
-    esp_err_t err = set_str("ssid", ssid);
-    if (err == ESP_OK) err = set_str("pass", pass);
+static esp_err_t store_nets(const saved_net_t nets[SETTINGS_NET_MAX]) {
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NS, NVS_READWRITE, &h);
+    if (err != ESP_OK) return err;
+    err = nvs_set_blob(h, "nets", nets, sizeof(saved_net_t) * SETTINGS_NET_MAX);
+    if (err == ESP_OK) {
+        nvs_erase_key(h, "ssid");   // legacy keys, already migrated
+        nvs_erase_key(h, "pass");
+        err = nvs_commit(h);
+    }
+    nvs_close(h);
     return err;
+}
+
+int settings_get_networks(saved_net_t out[SETTINGS_NET_MAX]) { return load_nets(out); }
+
+esp_err_t settings_add_network(const char *ssid, const char *pass) {
+    if (!ssid || !ssid[0] || strlen(ssid) > SETTINGS_SSID_MAX || strlen(pass) > SETTINGS_PASS_MAX) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    saved_net_t old[SETTINGS_NET_MAX], nets[SETTINGS_NET_MAX];
+    int n = load_nets(old);
+    memset(nets, 0, sizeof(nets));
+    snprintf(nets[0].ssid, sizeof(nets[0].ssid), "%s", ssid);
+    snprintf(nets[0].pass, sizeof(nets[0].pass), "%s", pass);
+    int k = 1;
+    for (int i = 0; i < n && k < SETTINGS_NET_MAX; i++) {
+        if (strcmp(old[i].ssid, ssid) == 0) {
+            if (!pass[0]) snprintf(nets[0].pass, sizeof(nets[0].pass), "%s", old[i].pass);
+            continue;
+        }
+        nets[k++] = old[i];
+    }
+    return store_nets(nets);
+}
+
+esp_err_t settings_remove_network(const char *ssid) {
+    saved_net_t old[SETTINGS_NET_MAX], nets[SETTINGS_NET_MAX];
+    int n = load_nets(old);
+    memset(nets, 0, sizeof(nets));
+    int k = 0;
+    for (int i = 0; i < n; i++) {
+        if (strcmp(old[i].ssid, ssid) != 0) nets[k++] = old[i];
+    }
+    return store_nets(nets);
 }
 
 uint8_t settings_get_volume(void) {
