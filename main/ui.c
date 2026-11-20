@@ -151,7 +151,7 @@ static void build_setup(void) {
     lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 16);
 
     s_qr = lv_qrcode_create(s_setup);
-    lv_qrcode_set_size(s_qr, 150);
+    lv_qrcode_set_size(s_qr, 130);
     lv_qrcode_set_dark_color(s_qr, lv_color_hex(0x000000));
     lv_qrcode_set_light_color(s_qr, lv_color_hex(0xFFFFFF));
     lv_obj_set_style_border_color(s_qr, lv_color_hex(0xFFFFFF), 0);
@@ -160,13 +160,16 @@ static void build_setup(void) {
 
     lv_obj_t *l1 = label(s_setup, &lv_font_montserrat_14, C_DIM);
     lv_label_set_text(l1, "1. Scan, or join Wi-Fi:");
-    lv_obj_align(l1, LV_ALIGN_TOP_MID, 0, 230);
+    lv_obj_align(l1, LV_ALIGN_TOP_MID, 0, 208);
     s_ap_name = label(s_setup, &lv_font_montserrat_14, C_ACCENT);
-    lv_obj_align(s_ap_name, LV_ALIGN_TOP_MID, 0, 246);
+    lv_obj_align(s_ap_name, LV_ALIGN_TOP_MID, 0, 224);
+    lv_obj_t *pw = label(s_setup, &lv_font_montserrat_14, C_TEXT);
+    lv_label_set_text(pw, "password: " NET_PORTAL_PASS);
+    lv_obj_align(pw, LV_ALIGN_TOP_MID, 0, 241);
     lv_obj_t *l2 = label(s_setup, &lv_font_montserrat_14, C_DIM);
     lv_label_set_text(l2, "2. Open http://192.168.4.1");
     lv_obj_set_style_text_align(l2, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(l2, LV_ALIGN_TOP_MID, 0, 266);
+    lv_obj_align(l2, LV_ALIGN_TOP_MID, 0, 263);
     s_setup_hint = label(s_setup, &lv_font_montserrat_12, C_DIM);
     lv_label_set_text(s_setup_hint, "hold OK to cancel");
     lv_obj_align(s_setup_hint, LV_ALIGN_TOP_MID, 0, 290);
@@ -203,7 +206,7 @@ static void refresh(lv_timer_t *t) {
     if (v.mode == MODE_SETUP) {
         if (lv_screen_active() != s_setup) {
             char qr[80];
-            snprintf(qr, sizeof(qr), "WIFI:S:%s;T:nopass;P:;;", n.ap_ssid);   // S first: strict scanners (Xiaomi)
+            snprintf(qr, sizeof(qr), "WIFI:S:%s;T:WPA;P:%s;;", n.ap_ssid, NET_PORTAL_PASS);
             lv_qrcode_update(s_qr, qr, strlen(qr));
             lv_label_set_text(s_ap_name, n.ap_ssid);
             lv_screen_load(s_setup);

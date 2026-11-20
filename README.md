@@ -16,7 +16,7 @@ and is set up from your phone, with no app and no account.
   - Tamil: Raaga
 - **AAC and MP3** decoding (Espressif `esp_audio_codec`), stereo downmixed to the mono speaker
 - **Now playing**: ICY `StreamTitle` shown with a built-in 7,681-glyph CJK font (GB2312)
-- **Phone setup portal**: open hotspot `PassportRadio-XXXX` with a captive page to pick Wi-Fi
+- **Phone setup portal**: hotspot (password `passport`) `PassportRadio-XXXX` with a captive page to pick Wi-Fi
   and add your own stations (`Name|http://stream-url`, one per line)
 - Follows the 302 redirects and short-lived tokens used by Revma and StreamTheWorld streams
 - Automatic reconnect with back-off, rebuffering on underrun, clock synced over NTP (UTC+8)
@@ -59,7 +59,7 @@ idf.py -p <PORT> flash monitor
 
 ### First run
 
-1. With no Wi-Fi saved, the badge opens a hotspot named **`PassportRadio-XXXX`** (open) and shows a QR code.
+1. With no Wi-Fi saved, the badge opens a hotspot named **`PassportRadio-XXXX`** (password **`passport`**) and shows a QR code.
 2. Join it from your phone; the setup page opens (or browse to **http://192.168.4.1**).
 3. Choose your **2.4 GHz** Wi-Fi, enter the password, and tap **Save & restart**.
 

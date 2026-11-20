@@ -428,7 +428,8 @@ esp_err_t net_start_portal(void) {
     ap.ap.ssid_len = n;
     ap.ap.channel = 6;
     ap.ap.max_connection = 2;
-    ap.ap.authmode = WIFI_AUTH_OPEN;
+    snprintf((char *)ap.ap.password, sizeof(ap.ap.password), "%s", NET_PORTAL_PASS);
+    ap.ap.authmode = WIFI_AUTH_WPA2_PSK;
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap));
     esp_wifi_set_ps(WIFI_PS_NONE);

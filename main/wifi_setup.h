@@ -23,6 +23,10 @@ typedef struct {
     bool time_synced;
 } net_status_t;
 
+// Setup hotspot password (WPA2). An open hotspot's "T:nopass" QR is rejected by some
+// phone scanners (Xiaomi), while every scanner accepts "T:WPA".
+#define NET_PORTAL_PASS "passport"
+
 esp_err_t net_init(void);
 // Starts the connection manager: scan, join the strongest saved network in range, and
 // re-scan whenever the link drops. ESP_ERR_NOT_FOUND when no network is saved.
