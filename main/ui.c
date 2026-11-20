@@ -203,7 +203,7 @@ static void refresh(lv_timer_t *t) {
     if (v.mode == MODE_SETUP) {
         if (lv_screen_active() != s_setup) {
             char qr[80];
-            snprintf(qr, sizeof(qr), "WIFI:T:nopass;S:%s;;", n.ap_ssid);
+            snprintf(qr, sizeof(qr), "WIFI:S:%s;T:nopass;P:;;", n.ap_ssid);   // S first: strict scanners (Xiaomi)
             lv_qrcode_update(s_qr, qr, strlen(qr));
             lv_label_set_text(s_ap_name, n.ap_ssid);
             lv_screen_load(s_setup);
