@@ -7,6 +7,7 @@
 #include "stations.h"
 #include "wifi_setup.h"
 
+#include "esp_log.h"
 #include "esp_random.h"
 #include "esp_timer.h"
 #include <stdio.h>
@@ -204,12 +205,21 @@ static void refresh(lv_timer_t *t) {
     }
 
     if (v.mode == MODE_SETUP) {
-        if (lv_screen_active() != s_setup) {
-            char qr[80];
+        if (lv_screen_active() != s_setup) lv_screen_load(s_setup);
+        // The hotspot gets its name a few seconds after the mode switch (it scans first):
+        // only draw the QR once the name is known, and redraw if it changes.
+        static char shown_ap[33];
+        if (n.ap_ssid[0] && strcmp(n.ap_ssid, shown_ap) != 0) {
+            char qr[96];
             snprintf(qr, sizeof(qr), "WIFI:S:%s;T:WPA;P:%s;;", n.ap_ssid, NET_PORTAL_PASS);
             lv_qrcode_update(s_qr, qr, strlen(qr));
+            lv_obj_set_style_opa(s_qr, LV_OPA_COVER, 0);
             lv_label_set_text(s_ap_name, n.ap_ssid);
-            lv_screen_load(s_setup);
+            snprintf(shown_ap, sizeof(shown_ap), "%s", n.ap_ssid);
+            ESP_LOGI("ui", "setup QR: %s", qr);
+        } else if (!shown_ap[0]) {
+            lv_obj_set_style_opa(s_qr, LV_OPA_TRANSP, 0);
+            lv_label_set_text(s_ap_name, "starting hotspot...");
         }
         return;
     }
